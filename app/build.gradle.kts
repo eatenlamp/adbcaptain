@@ -20,8 +20,7 @@ fun loadProps(fileName: String): Properties? {
     return props
 }
 
-val keystoreProps = loadProps("keystore.properties")            // F-Droid / GitHub Releases signing key
-val rustoreKeystoreProps = loadProps("rustore-keystore.properties") // separate RuStore signing key (isolated identity)
+val keystoreProps = loadProps("keystore.properties")            // release key: F-Droid, GitHub Releases and RuStore
 
 android {
     namespace = "adb.captain"
@@ -46,17 +45,6 @@ android {
                 keyPassword = keystoreProps["keyPassword"] as String
             }
         }
-        // A separate RuStore signing identity. Isolated from the F-Droid key:
-        // if either store's key leaks, the other build's signature stays valid
-        // and no F-Droid metadata re-signing is needed.
-        if (rustoreKeystoreProps != null) {
-            create("rustore") {
-                storeFile = rootProject.file(rustoreKeystoreProps["storeFile"] as String)
-                storePassword = rustoreKeystoreProps["storePassword"] as String
-                keyAlias = rustoreKeystoreProps["keyAlias"] as String
-                keyPassword = rustoreKeystoreProps["keyPassword"] as String
-            }
-        }
     }
 
     buildTypes {
@@ -69,9 +57,7 @@ android {
                 "proguard-rules.pro"
             )
             // No signingConfig here on purpose: a build-type-level signingConfig
-            // overrides the product flavor's one in AGP, which silently signed the
-            // RuStore build with the F-Droid key and broke signer isolation.
-            // Each store flavor below owns its own identity instead.
+            // overrides the product flavor's one in AGP.
             vcsInfo {
                 include = false
             }
@@ -93,13 +79,12 @@ android {
             // default language and renames the app to "ADB Капитан".
             // This source set touches only the rustore variant, so the
             // fdroid variant's output stays byte-identical.
-            // RuStore build is signed with its own key (signingConfig "rustore"),
-            // isolated from the F-Droid/GitHub key that release builds use.
-            signingConfig = if (rustoreKeystoreProps != null) {
-                signingConfigs.getByName("rustore")
-            } else {
-                signingConfigs.getByName("debug")
-            }
+            // Signed with the same release key as the fdroid flavor on purpose:
+            // RuStore already holds that certificate for version 1.3 (CI built
+            // 1.3 without rustore-keystore.properties, so it fell back to this
+            // key). A second identity makes every store update impossible —
+            // RuStore rejects a new key with "Ключ подписи не совпадает".
+            signingConfig = if (keystoreProps != null) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
         }
     }
     compileOptions {
