@@ -8,10 +8,13 @@
 
 package adb.captain.presentation.screens.settings
 
+import adb.captain.R
+import adb.captain.domain.usecase.SettingsUseCase
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import adb.captain.domain.usecase.SettingsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -20,7 +23,8 @@ import javax.inject.Inject
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
-    private val useCase: SettingsUseCase
+    private val useCase: SettingsUseCase,
+    @param:ApplicationContext private val context: Context
 ) : ViewModel() {
 
     val isDarkTheme: StateFlow<Boolean> = useCase.isDarkTheme()
@@ -33,7 +37,11 @@ class SettingsViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 
     val language: StateFlow<String> = useCase.getLanguage()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "en")
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5000),
+            context.getString(R.string.default_language)
+        )
 
     fun setDarkTheme(enabled: Boolean) {
         viewModelScope.launch { useCase.setDarkTheme(enabled) }

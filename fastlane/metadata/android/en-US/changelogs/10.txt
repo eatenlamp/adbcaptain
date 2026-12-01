@@ -1,0 +1,9 @@
+Version 1.8
+
+Language:
+- Picking any language in Settings now switches the interface in the RuStore build; before, Russian stayed on screen no matter what was selected
+- The RuStore build still starts in Russian, and its home screen name is "ADB Капитан", matching the store card
+- GitHub and F-Droid builds keep starting in English
+
+Fixes:
+- Russian strings are no longer baked into the default resources of the RuStore flavor, so the chosen language is respected

@@ -2,6 +2,11 @@
 <resources>
     <string name="app_name">ADB Captain</string>
 
+    <!-- Language used until the user picks one in Settings. The RuStore flavor
+         overrides this to Russian; the translations themselves live in the
+         values-<language> folders. -->
+    <string name="default_language" translatable="false">en</string>
+
     <!-- Navigation -->
     <string name="tab_terminal">Terminal</string>
     <string name="tab_devices">Devices</string>

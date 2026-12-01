@@ -8,6 +8,7 @@
 
 package adb.captain.data.local
 
+import adb.captain.R
 import android.content.Context
 import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
@@ -58,7 +59,8 @@ class SettingsManager(private val context: Context) {
         context.dataStore.edit { it[SAVE_HISTORY] = enabled }
     }
 
-    val language: Flow<String> = context.dataStore.data.map { it[LANGUAGE] ?: "en" }
+    // "en" on the GitHub/F-Droid build, "ru" on the RuStore build.
+    val language: Flow<String> = context.dataStore.data.map { it[LANGUAGE] ?: context.getString(R.string.default_language) }
     suspend fun setLanguage(lang: String) {
         context.dataStore.edit { it[LANGUAGE] = lang }
     }
