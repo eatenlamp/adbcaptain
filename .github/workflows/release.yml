@@ -180,7 +180,7 @@ jobs:
           ru="fastlane/metadata/android/ru-RU/changelogs/${code}.txt"
 
           {
-            echo "**ADB Captain** — rootless ADB toolkit powered by Shizuku."
+            echo "**ADB Captain** - rootless ADB toolkit powered by Shizuku."
             echo
             if [ -f "$en" ]; then
               echo "## What's new"
