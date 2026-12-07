@@ -18,6 +18,9 @@
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="28" />
+    <!-- Doctor: просит исключить приложение из оптимизации батареи, иначе
+         система останавливает Shizuku в фоне. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <!--
       IPC surface for the paid ADB Orchestra companion. The permission is

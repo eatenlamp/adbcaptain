@@ -18,6 +18,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
@@ -33,6 +35,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import adb.captain.R
+import adb.captain.domain.model.ActionLogEntry
+import adb.captain.domain.model.RedactionKind
+import adb.captain.presentation.components.ConfirmDialog
+import adb.captain.ui.theme.JetBrainsMono
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -59,6 +65,11 @@ fun DebugScreen(
     val importFailedMessage = stringResource(R.string.debug_macros_import_failed)
     val exportedMessage = stringResource(R.string.debug_macros_exported)
     val importedMessage = stringResource(R.string.debug_macros_imported)
+    val logCopiedMessage = stringResource(R.string.log_copied)
+    val logExportedMessage = stringResource(R.string.log_exported)
+    val logExportFailedMessage = stringResource(R.string.log_export_failed)
+    val actionLog by viewModel.actionLog.collectAsStateWithLifecycle()
+    var confirmClearLog by remember { mutableStateOf(false) }
 
     // Ticks once a second so the elapsed label stays live while recording.
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
@@ -89,12 +100,14 @@ fun DebugScreen(
     }
 
     fun collectAndSave() {
-        viewModel.collect { bytes ->
-            pendingZip = bytes
-            val stamp = java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US)
-                .format(java.util.Date())
-            saveLauncher.launch("bugpack_$stamp.zip")
-        }
+        viewModel.collect()
+    }
+
+    fun saveBugPack(bytes: ByteArray) {
+        pendingZip = bytes
+        val stamp = java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US)
+            .format(java.util.Date())
+        saveLauncher.launch("bugpack_$stamp.zip")
     }
 
     // Macro export: the JSON is built first, then handed to the file picker.
@@ -134,6 +147,35 @@ fun DebugScreen(
         val notice = uiState.macroNotice ?: return@LaunchedEffect
         snackbarHostState.showSnackbar(notice)
         viewModel.clearMacroNotice()
+    }
+
+    var pendingLogText by remember { mutableStateOf<String?>(null) }
+    val logExportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/plain")
+    ) { uri: Uri? ->
+        val text = pendingLogText
+        pendingLogText = null
+        if (uri == null || text == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val ok = runCatching {
+                context.contentResolver.openOutputStream(uri)?.use { out ->
+                    out.write(text.toByteArray())
+                } ?: error("output stream unavailable")
+            }.isSuccess
+            snackbarHostState.showSnackbar(if (ok) logExportedMessage else logExportFailedMessage)
+        }
+    }
+
+    fun copyActionLog() {
+        val text = viewModel.actionLogText()
+        context.getSystemService(android.content.ClipboardManager::class.java)
+            ?.setPrimaryClip(android.content.ClipData.newPlainText("ADB Captain action log", text))
+        scope.launch { snackbarHostState.showSnackbar(logCopiedMessage) }
+    }
+
+    fun exportActionLog() {
+        pendingLogText = viewModel.actionLogText()
+        logExportLauncher.launch("adb_captain_actions.txt")
     }
 
     // Opened from a home-screen shortcut: run that macro right away.
@@ -274,6 +316,33 @@ fun DebugScreen(
                     )
                 }
             }
+            ActionLogSection(
+                entries = actionLog,
+                onCopy = { copyActionLog() },
+                onExport = { exportActionLog() },
+                onClear = { confirmClearLog = true },
+                onMakeMacro = {
+                    val commands = actionLog.filter { it.success }.map { it.command }
+                    if (commands.isNotEmpty()) {
+                        editingMacro = adb.captain.domain.model.Macro(
+                            name = "",
+                            steps = commands.map { adb.captain.domain.model.MacroStep(it) }
+                        )
+                        showEditor = true
+                    }
+                }
+            )
+            OptionCheckbox(
+                label = stringResource(R.string.debug_redact),
+                checked = uiState.options.redact,
+                onToggle = { viewModel.toggleOption { copy(redact = it) } }
+            )
+            Text(
+                text = stringResource(R.string.debug_redact_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
+            )
             OptionCheckbox(
                 label = stringResource(R.string.debug_system_info),
                 checked = uiState.options.systemInfo,
@@ -379,6 +448,28 @@ fun DebugScreen(
                 variablesMacro = null
                 viewModel.runMacro(macro, values)
             }
+        )
+    }
+    uiState.preview?.let { preview ->
+        BugPackPreviewDialog(
+            preview = preview,
+            onSave = {
+                val bytes = viewModel.consumePreview()
+                if (bytes != null) saveBugPack(bytes)
+            },
+            onDismiss = viewModel::dismissPreview
+        )
+    }
+    if (confirmClearLog) {
+        ConfirmDialog(
+            title = stringResource(R.string.log_clear_confirm_title),
+            text = stringResource(R.string.log_clear_confirm_text),
+            confirmLabel = stringResource(R.string.log_clear),
+            onConfirm = {
+                confirmClearLog = false
+                viewModel.clearActionLog()
+            },
+            onDismiss = { confirmClearLog = false }
         )
     }
 }
@@ -552,3 +643,183 @@ private fun CrashCard(crash: adb.captain.domain.model.CrashReport) {
         }
     }
 }
+
+@Composable
+private fun ActionLogSection(
+    entries: List<ActionLogEntry>,
+    onCopy: () -> Unit,
+    onExport: () -> Unit,
+    onClear: () -> Unit,
+    onMakeMacro: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(R.string.log_title),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f)
+            )
+            TextButton(onClick = onCopy, enabled = entries.isNotEmpty()) {
+                Text(stringResource(R.string.log_copy))
+            }
+            TextButton(onClick = onExport, enabled = entries.isNotEmpty()) {
+                Text(stringResource(R.string.log_export))
+            }
+        }
+        Text(
+            text = stringResource(R.string.log_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        if (entries.isEmpty()) {
+            Text(
+                text = stringResource(R.string.log_empty),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(vertical = 6.dp)
+            )
+        } else {
+            entries.takeLast(12).reversed().forEach { entry -> ActionLogRow(entry) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onMakeMacro, enabled = entries.any { it.success }) {
+                    Text(stringResource(R.string.log_make_macro))
+                }
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = onClear) {
+                    Text(stringResource(R.string.log_clear))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ActionLogRow(entry: ActionLogEntry) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 3.dp),
+        verticalAlignment = Alignment.Top
+    ) {
+        Icon(
+            imageVector = if (entry.success) Icons.Default.CheckCircle else Icons.Default.Error,
+            contentDescription = stringResource(
+                if (entry.success) R.string.log_success else R.string.log_failed
+            ),
+            tint = if (entry.success) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+            modifier = Modifier.size(16.dp)
+        )
+        Spacer(Modifier.width(8.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = entry.adbLine,
+                fontFamily = JetBrainsMono,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 2
+            )
+            Text(
+                text = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US)
+                    .format(java.util.Date(entry.timestamp)),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun BugPackPreviewDialog(
+    preview: BugPackPreview,
+    onSave: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.debug_preview_title)) },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 420.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                Text(
+                    text = stringResource(R.string.debug_preview_files, preview.fileCount),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Spacer(Modifier.height(8.dp))
+                if (preview.redactionTotal == 0) {
+                    Text(
+                        text = stringResource(R.string.debug_preview_clean),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                } else {
+                    Text(
+                        text = stringResource(R.string.debug_preview_removed, preview.redactionTotal),
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                    RedactionKind.entries.forEach { kind ->
+                        val count = preview.redactions[kind] ?: 0
+                        if (count > 0) {
+                            Row(modifier = Modifier.fillMaxWidth()) {
+                                Text(
+                                    text = redactionLabel(kind),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Text(text = count.toString(), style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                }
+                if (preview.sampleName.isNotEmpty()) {
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        text = stringResource(R.string.debug_preview_sample, preview.sampleName),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = preview.sample,
+                            fontFamily = JetBrainsMono,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(8.dp)
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onSave) {
+                Text(stringResource(R.string.debug_preview_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(android.R.string.cancel))
+            }
+        }
+    )
+}
+
+@Composable
+private fun redactionLabel(kind: RedactionKind): String = stringResource(
+    when (kind) {
+        RedactionKind.SERIAL -> R.string.redact_serial
+        RedactionKind.IMEI -> R.string.redact_imei
+        RedactionKind.SSID -> R.string.redact_ssid
+        RedactionKind.ACCOUNT -> R.string.redact_account
+        RedactionKind.HOME_PATH -> R.string.redact_path
+        RedactionKind.MAC -> R.string.redact_mac
+    }
+)

@@ -38,6 +38,7 @@ import adb.captain.ui.theme.JetBrainsMono
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import adb.captain.R
 import adb.captain.domain.model.AppComponent
+import adb.captain.presentation.components.ConfirmDialog
 import adb.captain.presentation.components.shareFile
 import adb.captain.domain.model.AppDetails
 import adb.captain.domain.model.IntentSpec
@@ -70,6 +71,8 @@ fun AppsScreen(
     val shareIntent = androidx.compose.ui.platform.LocalContext.current
 
     var showIntentLauncher by remember { mutableStateOf(false) }
+    var uninstallPackage by remember { mutableStateOf<String?>(null) }
+    var disablePackages by remember { mutableStateOf<List<String>?>(null) }
     if (showIntentLauncher) {
         IntentLauncherDialog(
             onDismiss = { showIntentLauncher = false },
@@ -128,6 +131,40 @@ fun AppsScreen(
             onLoadAppOps = { viewModel.loadAppOps(details.packageName) },
             onSetAppOp = { mode, op -> viewModel.setAppOp(details.packageName, op, mode) },
             onClearAppOps = { viewModel.clearAppOps(details.packageName) }
+        )
+    }
+
+    uninstallPackage?.let { packageName ->
+        ConfirmDialog(
+            title = stringResource(R.string.apps_delete),
+            text = stringResource(R.string.apps_uninstall_confirm, packageName),
+            confirmLabel = stringResource(R.string.confirm_uninstall),
+            onConfirm = {
+                viewModel.uninstallApp(packageName)
+                uninstallPackage = null
+            },
+            onDismiss = { uninstallPackage = null }
+        )
+    }
+
+    disablePackages?.let { packages ->
+        ConfirmDialog(
+            title = stringResource(R.string.apps_disable),
+            text = if (packages.size == 1) {
+                stringResource(R.string.apps_disable_confirm, packages.first())
+            } else {
+                stringResource(R.string.apps_disable_many_confirm, packages.size)
+            },
+            confirmLabel = stringResource(R.string.confirm_disable),
+            onConfirm = {
+                if (packages.size == 1) {
+                    viewModel.toggleEnabled(packages.first(), false)
+                } else {
+                    viewModel.batchDisable()
+                }
+                disablePackages = null
+            },
+            onDismiss = { disablePackages = null }
         )
     }
 
@@ -226,7 +263,7 @@ fun AppsScreen(
                 BatchActionBar(
                     count = uiState.selected.size,
                     onForceStop = { viewModel.batchForceStop() },
-                    onDisable = { viewModel.batchDisable() },
+                    onDisable = { disablePackages = uiState.selected.toList() },
                     onEnable = { viewModel.batchEnable() },
                     onExport = { viewModel.batchExport() },
                     onClear = { viewModel.clearSelection() }
@@ -252,8 +289,14 @@ fun AppsScreen(
                             onClick = { viewModel.loadDetails(app.packageName) },
                             onForceStop = { viewModel.forceStop(app.packageName) },
                             onClearData = { viewModel.clearData(app.packageName) },
-                            onToggle = { viewModel.toggleEnabled(app.packageName, !app.enabled) },
-                            onDelete = { viewModel.uninstallApp(app.packageName) },
+                            onToggle = {
+                                if (app.enabled) {
+                                    disablePackages = listOf(app.packageName)
+                                } else {
+                                    viewModel.toggleEnabled(app.packageName, true)
+                                }
+                            },
+                            onDelete = { uninstallPackage = app.packageName },
                             onExport = { viewModel.exportApk(app.packageName) }
                         )
                     }

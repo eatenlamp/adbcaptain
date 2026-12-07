@@ -8,6 +8,7 @@
 
 package adb.captain.domain.usecase
 
+import adb.captain.domain.model.RedactionKind
 import adb.captain.domain.repository.AdbRepository
 import javax.inject.Inject
 
@@ -30,11 +31,24 @@ class BugPackUseCase @Inject constructor(
         val packagesList: Boolean = true,
         val battery: Boolean = true,
         val memory: Boolean = true,
-        val cpu: Boolean = true
+        val cpu: Boolean = true,
+        val redact: Boolean = true
     )
 
-    /** filename -> content */
-    suspend fun collect(options: Options): Map<String, String> {
+    /** A finished snapshot plus what redaction removed from it. */
+    data class BugPack(
+        val entries: Map<String, String>,
+        val redactions: Map<RedactionKind, Int> = emptyMap()
+    )
+
+    /**
+     * Gathers the selected sections. [extraEntries] lets the caller add its own
+     * files (such as a debug session) before redaction runs on everything.
+     */
+    suspend fun collect(
+        options: Options,
+        extraEntries: Map<String, String> = emptyMap()
+    ): BugPack {
         val out = LinkedHashMap<String, String>()
 
         if (options.systemInfo) {
@@ -69,7 +83,11 @@ class BugPackUseCase @Inject constructor(
             out["cpu.txt"] = safe { repository.executeCommand("cat /proc/stat") }
         }
 
-        return out
+        out.putAll(extraEntries)
+
+        if (!options.redact) return BugPack(out)
+        val redacted = Redactor.redact(out)
+        return BugPack(redacted.entries, redacted.counts)
     }
 
     private inline fun safe(block: () -> String): String =

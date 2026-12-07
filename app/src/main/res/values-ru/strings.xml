@@ -535,4 +535,73 @@
     <string name="logcat_shared">Markdown готов к отправке</string>
     <string name="terminal_tab_new">Новая вкладка</string>
     <string name="terminal_tab_close">Закрыть вкладку</string>
+
+    <!-- Bug Pack: вырезание личных данных -->
+    <string name="debug_redact">Вырезать личные данные</string>
+    <string name="debug_redact_hint">Серийник, IMEI, имена Wi-Fi, аккаунты и домашние пути заменяются заглушками перед сохранением ZIP.</string>
+    <string name="debug_preview_title">Проверка перед отправкой</string>
+    <string name="debug_preview_files">Файлов в ZIP: %1$d</string>
+    <string name="debug_preview_clean">Личные данные не найдены</string>
+    <string name="debug_preview_removed">Вырезано: %1$d</string>
+    <string name="debug_preview_sample">Начало %1$s после обработки</string>
+    <string name="debug_preview_save">Сохранить ZIP</string>
+    <string name="redact_serial">Серийные номера</string>
+    <string name="redact_imei">IMEI и ID устройства</string>
+    <string name="redact_ssid">Wi-Fi сети</string>
+    <string name="redact_account">Аккаунты и e-mail</string>
+    <string name="redact_path">Домашние пути</string>
+    <string name="redact_mac">MAC-адреса</string>
+
+    <!-- Журнал действий -->
+    <string name="log_title">Журнал действий</string>
+    <string name="log_hint">Каждое изменение записывается как эквивалент adb shell.</string>
+    <string name="log_empty">Действий пока нет</string>
+    <string name="log_copy">Копировать</string>
+    <string name="log_export">Экспорт</string>
+    <string name="log_clear">Очистить</string>
+    <string name="log_copied">Журнал скопирован</string>
+    <string name="log_exported">Журнал сохранён</string>
+    <string name="log_export_failed">Не удалось сохранить журнал</string>
+    <string name="log_make_macro">Сделать макрос</string>
+    <string name="log_success">Успешно</string>
+    <string name="log_failed">Ошибка</string>
+    <string name="log_clear_confirm_title">Очистить журнал действий?</string>
+    <string name="log_clear_confirm_text">Сохранённые команды нельзя будет восстановить.</string>
+
+    <!-- Подтверждения опасных действий -->
+    <string name="files_delete_confirm">Удалить %1$s без возможности восстановления?</string>
+    <string name="files_delete_many_confirm">Удалить выбранные файлы (%1$d) без возможности восстановления?</string>
+    <string name="apps_uninstall_confirm">Удалить %1$s для текущего пользователя?</string>
+    <string name="apps_disable_confirm">Отключить %1$s? Приложение не будет работать, пока вы его не включите.</string>
+    <string name="apps_disable_many_confirm">Отключить приложения (%1$d)? Они не будут работать, пока вы их не включите.</string>
+    <string name="confirm_uninstall">Удалить</string>
+    <string name="confirm_disable">Отключить</string>
+
+    <!-- Проверка окружения Shizuku -->
+    <string name="doctor_title">Проверка окружения</string>
+    <string name="doctor_refresh">Проверить снова</string>
+    <string name="doctor_ok_count">Пройдено проверок: %1$d из %2$d</string>
+    <string name="doctor_android">Версия Android</string>
+    <string name="doctor_android_ok">Android %1$s (API %2$d) поддерживает Shizuku.</string>
+    <string name="doctor_android_old">Android %1$s (API %2$d). Без root Shizuku требует Android 11 или новее.</string>
+    <string name="doctor_installed">Приложение Shizuku</string>
+    <string name="doctor_installed_ok">Установлено</string>
+    <string name="doctor_installed_missing">Не установлено. Возьмите его из F-Droid или с shizuku.rikka.app.</string>
+    <string name="doctor_running">Служба Shizuku</string>
+    <string name="doctor_running_ok">Запущена</string>
+    <string name="doctor_running_off">Не запущена. Откройте Shizuku и запустите её через беспроводную отладку или root.</string>
+    <string name="doctor_permission">Разрешение</string>
+    <string name="doctor_permission_ok">Выдано</string>
+    <string name="doctor_permission_off">Не выдано. Разрешите ADB Captain в диалоге Shizuku.</string>
+    <string name="doctor_permission_unknown">Нужна запущенная служба Shizuku.</string>
+    <string name="doctor_battery">Оптимизация батареи</string>
+    <string name="doctor_battery_ok">ADB Captain не ограничивается.</string>
+    <string name="doctor_battery_off">Система может остановить Shizuku в фоне. Разрешите ADB Captain работу без ограничений.</string>
+    <string name="doctor_autostart">Автозапуск</string>
+    <string name="doctor_autostart_detail">Xiaomi, Huawei, vivo и другие блокируют фоновый запуск по умолчанию. Разрешите автозапуск для Shizuku и ADB Captain; сама программа эту настройку проверить не может.</string>
+    <string name="doctor_action_install">Установить</string>
+    <string name="doctor_action_open_shizuku">Открыть Shizuku</string>
+    <string name="doctor_action_grant">Разрешить</string>
+    <string name="doctor_action_battery">Разрешить</string>
+    <string name="doctor_action_autostart">Открыть настройки</string>
 </resources>

@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import adb.captain.R
 import adb.captain.domain.model.FileEntry
+import adb.captain.presentation.components.ConfirmDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -76,6 +77,8 @@ fun FilesScreen(
     var showInstallApkDialog by remember { mutableStateOf<Pair<String, String>?>(null) }
     var showFileOptionsEntry by remember { mutableStateOf<FileEntry?>(null) }
     var renameEntry by remember { mutableStateOf<FileEntry?>(null) }
+    var deleteEntry by remember { mutableStateOf<FileEntry?>(null) }
+    var confirmDeleteSelection by remember { mutableStateOf(false) }
 
     // Bytes waiting for the user to pick a destination.
     var pendingExport by remember { mutableStateOf<Pair<String, ByteArray>?>(null) }
@@ -143,7 +146,7 @@ fun FilesScreen(
                         IconButton(onClick = viewModel::cutSelection) {
                             Icon(Icons.Default.ContentCut, contentDescription = stringResource(R.string.files_cut))
                         }
-                        IconButton(onClick = viewModel::deleteSelection) {
+                        IconButton(onClick = { confirmDeleteSelection = true }) {
                             Icon(
                                 Icons.Default.Delete,
                                 contentDescription = stringResource(R.string.action_delete),
@@ -307,7 +310,7 @@ fun FilesScreen(
                 showFileOptionsEntry = null
             },
             onDelete = {
-                viewModel.delete(entry.path, entry.name)
+                deleteEntry = entry
                 showFileOptionsEntry = null
             },
             onDismiss = { showFileOptionsEntry = null }
@@ -322,6 +325,32 @@ fun FilesScreen(
                 renameEntry = null
             },
             onDismiss = { renameEntry = null }
+        )
+    }
+
+    deleteEntry?.let { entry ->
+        ConfirmDialog(
+            title = stringResource(R.string.action_delete),
+            text = stringResource(R.string.files_delete_confirm, entry.name),
+            confirmLabel = stringResource(R.string.action_delete),
+            onConfirm = {
+                viewModel.delete(entry.path, entry.name)
+                deleteEntry = null
+            },
+            onDismiss = { deleteEntry = null }
+        )
+    }
+
+    if (confirmDeleteSelection) {
+        ConfirmDialog(
+            title = stringResource(R.string.action_delete),
+            text = stringResource(R.string.files_delete_many_confirm, uiState.selection.size),
+            confirmLabel = stringResource(R.string.action_delete),
+            onConfirm = {
+                viewModel.deleteSelection()
+                confirmDeleteSelection = false
+            },
+            onDismiss = { confirmDeleteSelection = false }
         )
     }
 

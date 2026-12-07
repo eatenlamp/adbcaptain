@@ -10,10 +10,13 @@ package adb.captain.presentation.screens.debug
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import adb.captain.data.local.ActionLogStore
+import adb.captain.domain.model.ActionLogEntry
 import adb.captain.domain.model.DebugSession
 import adb.captain.domain.model.CrashReport
 import adb.captain.domain.model.Macro
 import adb.captain.domain.model.MacroStep
+import adb.captain.domain.model.RedactionKind
 import adb.captain.domain.repository.AdbRepository
 import adb.captain.domain.usecase.BugPackUseCase
 import adb.captain.domain.usecase.MacroRunResult
@@ -39,11 +42,23 @@ import javax.inject.Inject
 class DebugViewModel @Inject constructor(
     private val useCase: BugPackUseCase,
     private val repository: AdbRepository,
-    private val macroUseCase: MacroUseCase
+    private val macroUseCase: MacroUseCase,
+    private val actionLogStore: ActionLogStore
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DebugUiState())
     val uiState: StateFlow<DebugUiState> = _uiState.asStateFlow()
+
+    /** Every change made through the app, newest last. */
+    val actionLog: StateFlow<List<ActionLogEntry>> = actionLogStore.entries
+
+    fun clearActionLog() {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            actionLogStore.clear()
+        }
+    }
+
+    fun actionLogText(): String = actionLogStore.exportText()
 
     val macros: StateFlow<List<Macro>> = macroUseCase.observe()
         .catch { emit(emptyList()) }
@@ -154,26 +169,53 @@ class DebugViewModel @Inject constructor(
         _uiState.update { it.copy(sessionActive = false) }
     }
 
-    /** Builds a bug pack; a finished session adds its own report entry. */
-    fun collect(onReady: (ByteArray) -> Unit) {
+    /** Builds a bug pack and puts it in [DebugUiState.preview] for the user to check. */
+    fun collect() {
         if (_uiState.value.isCollecting) return
-        _uiState.update { it.copy(isCollecting = true, error = null) }
+        _uiState.update { it.copy(isCollecting = true, error = null, preview = null) }
         viewModelScope.launch {
             try {
                 val state = _uiState.value
                 val options = state.options.copy(packageName = state.packageName)
-                val entries = useCase.collect(options).toMutableMap()
                 val session = state.currentSessionOrNull(capturedLog.toList())
-                if (session != null) entries["debug_session.txt"] = session.toReport()
+                val extra = if (session != null) mapOf("debug_session.txt" to session.toReport()) else emptyMap()
+                val pack = useCase.collect(options, extra)
+                val entries = pack.entries
                 val zip = buildZip(entries)
+                val sampleName = entries.keys.firstOrNull { it == "system_info.txt" }
+                    ?: entries.keys.firstOrNull().orEmpty()
+                val sample = entries[sampleName].orEmpty()
+                    .lineSequence()
+                    .take(PREVIEW_LINES)
+                    .joinToString("\n")
                 _uiState.update {
-                    it.copy(isCollecting = false, entryCount = entries.size)
+                    it.copy(
+                        isCollecting = false,
+                        entryCount = entries.size,
+                        preview = BugPackPreview(
+                            zip = zip,
+                            fileCount = entries.size,
+                            redactions = pack.redactions,
+                            sampleName = sampleName,
+                            sample = sample
+                        )
+                    )
                 }
-                onReady(zip)
             } catch (e: Exception) {
                 _uiState.update { it.copy(isCollecting = false, error = e.message) }
             }
         }
+    }
+
+    /** Hands the checked ZIP to the caller and closes the preview. */
+    fun consumePreview(): ByteArray? {
+        val preview = _uiState.value.preview ?: return null
+        _uiState.update { it.copy(preview = null) }
+        return preview.zip
+    }
+
+    fun dismissPreview() {
+        _uiState.update { it.copy(preview = null) }
     }
 
     private fun buildZip(entries: Map<String, String>): ByteArray {
@@ -190,7 +232,19 @@ class DebugViewModel @Inject constructor(
 
     private companion object {
         const val MAX_LOG_LINES = 4000
+        const val PREVIEW_LINES = 25
     }
+}
+
+/** What the user sees between "collect" and "save": counts plus a short sample. */
+class BugPackPreview(
+    val zip: ByteArray,
+    val fileCount: Int,
+    val redactions: Map<RedactionKind, Int>,
+    val sampleName: String,
+    val sample: String
+) {
+    val redactionTotal: Int get() = redactions.values.sum()
 }
 
 data class DebugUiState(
@@ -199,6 +253,7 @@ data class DebugUiState(
     val isCollecting: Boolean = false,
     val entryCount: Int = 0,
     val error: String? = null,
+    val preview: BugPackPreview? = null,
     val sessionActive: Boolean = false,
     val sessionStartedAt: Long = 0L,
     val sessionPackages: List<String> = emptyList(),

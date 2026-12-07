@@ -149,7 +149,11 @@ fun MacroEditorDialog(
         title = {
             Text(
                 stringResource(
-                    if (initial == null) R.string.debug_macros_add else R.string.debug_macros_edit
+                    if (initial == null || initial.id == 0L) {
+                        R.string.debug_macros_add
+                    } else {
+                        R.string.debug_macros_edit
+                    }
                 )
             )
         },

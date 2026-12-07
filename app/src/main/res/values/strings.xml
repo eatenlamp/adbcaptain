@@ -541,4 +541,73 @@
     <string name="logcat_shared">Markdown ready to share</string>
     <string name="terminal_tab_new">New tab</string>
     <string name="terminal_tab_close">Close tab</string>
+
+    <!-- Bug Pack redaction -->
+    <string name="debug_redact">Remove personal data</string>
+    <string name="debug_redact_hint">Serial numbers, IMEI, Wi-Fi names, accounts and home paths are replaced with placeholders before the ZIP is saved.</string>
+    <string name="debug_preview_title">Check before sharing</string>
+    <string name="debug_preview_files">%1$d files in the ZIP</string>
+    <string name="debug_preview_clean">No personal data found</string>
+    <string name="debug_preview_removed">Removed %1$d items</string>
+    <string name="debug_preview_sample">Start of %1$s after cleanup</string>
+    <string name="debug_preview_save">Save ZIP</string>
+    <string name="redact_serial">Serial numbers</string>
+    <string name="redact_imei">IMEI and device IDs</string>
+    <string name="redact_ssid">Wi-Fi networks</string>
+    <string name="redact_account">Accounts and e-mail</string>
+    <string name="redact_path">Home paths</string>
+    <string name="redact_mac">MAC addresses</string>
+
+    <!-- Action log -->
+    <string name="log_title">Action log</string>
+    <string name="log_hint">Every change is written down as the equivalent adb shell command.</string>
+    <string name="log_empty">No actions yet</string>
+    <string name="log_copy">Copy</string>
+    <string name="log_export">Export</string>
+    <string name="log_clear">Clear</string>
+    <string name="log_copied">Action log copied</string>
+    <string name="log_exported">Action log saved</string>
+    <string name="log_export_failed">Could not save the action log</string>
+    <string name="log_make_macro">Make macro</string>
+    <string name="log_success">Succeeded</string>
+    <string name="log_failed">Failed</string>
+    <string name="log_clear_confirm_title">Clear the action log?</string>
+    <string name="log_clear_confirm_text">Saved commands cannot be restored.</string>
+
+    <!-- Destructive confirmations -->
+    <string name="files_delete_confirm">Delete %1$s permanently?</string>
+    <string name="files_delete_many_confirm">Delete %1$d selected items permanently?</string>
+    <string name="apps_uninstall_confirm">Uninstall %1$s for the current user?</string>
+    <string name="apps_disable_confirm">Disable %1$s? It will stop working until you enable it again.</string>
+    <string name="apps_disable_many_confirm">Disable %1$d apps? They will stop working until you enable them again.</string>
+    <string name="confirm_uninstall">Uninstall</string>
+    <string name="confirm_disable">Disable</string>
+
+    <!-- Shizuku doctor -->
+    <string name="doctor_title">Environment check</string>
+    <string name="doctor_refresh">Check again</string>
+    <string name="doctor_ok_count">%1$d of %2$d checks passed</string>
+    <string name="doctor_android">Android version</string>
+    <string name="doctor_android_ok">Android %1$s (API %2$d) supports Shizuku.</string>
+    <string name="doctor_android_old">Android %1$s (API %2$d). Without root, Shizuku needs Android 11 or newer.</string>
+    <string name="doctor_installed">Shizuku app</string>
+    <string name="doctor_installed_ok">Installed</string>
+    <string name="doctor_installed_missing">Not installed. Get it from F-Droid or shizuku.rikka.app.</string>
+    <string name="doctor_running">Shizuku service</string>
+    <string name="doctor_running_ok">Running</string>
+    <string name="doctor_running_off">Not running. Open Shizuku and start it through Wireless debugging or root.</string>
+    <string name="doctor_permission">Permission</string>
+    <string name="doctor_permission_ok">Granted</string>
+    <string name="doctor_permission_off">Not granted. Allow ADB Captain in the Shizuku dialog.</string>
+    <string name="doctor_permission_unknown">Needs a running Shizuku service.</string>
+    <string name="doctor_battery">Battery optimization</string>
+    <string name="doctor_battery_ok">ADB Captain is not restricted.</string>
+    <string name="doctor_battery_off">The system may stop Shizuku in the background. Allow ADB Captain to run without restrictions.</string>
+    <string name="doctor_autostart">Autostart</string>
+    <string name="doctor_autostart_detail">Xiaomi, Huawei, vivo and others block background start by default. Allow autostart for Shizuku and ADB Captain; the app cannot check this setting itself.</string>
+    <string name="doctor_action_install">Install</string>
+    <string name="doctor_action_open_shizuku">Open Shizuku</string>
+    <string name="doctor_action_grant">Grant</string>
+    <string name="doctor_action_battery">Allow</string>
+    <string name="doctor_action_autostart">Open settings</string>
 </resources>

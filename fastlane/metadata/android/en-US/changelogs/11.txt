@@ -1,0 +1,14 @@
+Version 1.9
+
+Bug Pack:
+- Personal data is removed before the ZIP is saved: serial number, IMEI, Wi-Fi names, accounts and home paths become placeholders
+- A preview shows what was removed and the start of the cleaned report, so nothing private leaves the phone by accident
+
+Action log:
+- Every change is written down as the equivalent adb shell command; the log can be copied or exported
+- Successful steps become a macro in one tap
+- Deleting files, uninstalling and disabling apps now ask for confirmation
+
+Setup:
+- The Shizuku screen checks the Android version, the app, the service, the permission and battery optimization
+- Each failed check has a button that opens the right screen, including OEM autostart settings

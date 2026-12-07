@@ -21,6 +21,7 @@ import adb.captain.domain.repository.CpuInfo
 import adb.captain.domain.repository.MemoryInfo
 import adb.captain.domain.repository.ProcessInfo
 import adb.captain.domain.repository.ForegroundApp
+import adb.captain.data.local.ActionLogStore
 import adb.captain.data.media.MediaStoreWriter
 import adb.captain.util.LogcatParser
 import kotlinx.coroutines.Dispatchers
@@ -43,14 +44,23 @@ import javax.inject.Inject
  */
 class AdbRepositoryImpl @Inject constructor(
     @param:ApplicationContext private val context: Context,
-    private val mediaStoreWriter: MediaStoreWriter
+    private val mediaStoreWriter: MediaStoreWriter,
+    private val actionLog: ActionLogStore
 ) : AdbRepository {
 
     private var activeRecordingPath: String? = null
 
     override suspend fun executeCommand(command: String): String = executeCommand(command, timeoutSeconds = 15)
 
-    private suspend fun executeCommand(command: String, timeoutSeconds: Long): String = withContext(Dispatchers.IO) {
+    private suspend fun executeCommand(command: String, timeoutSeconds: Long): String {
+        val result = runCommand(command, timeoutSeconds)
+        if (ActionLogFilter.isUserAction(command)) {
+            actionLog.record(command, !result.isErrorOutput())
+        }
+        return result
+    }
+
+    private suspend fun runCommand(command: String, timeoutSeconds: Long): String = withContext(Dispatchers.IO) {
         try {
             val process = startShizukuProcess(command)
             
@@ -437,6 +447,7 @@ class AdbRepositoryImpl @Inject constructor(
     override suspend fun captureScreenshot(): SavedMedia? = withContext(Dispatchers.IO) {
         if (!hasStoragePermission()) return@withContext null
         val png = readProcessBytes("screencap -p", timeoutSeconds = 30) ?: return@withContext null
+        actionLog.record("screencap -p", true)
         mediaStoreWriter.saveScreenshot(png)
     }
 
