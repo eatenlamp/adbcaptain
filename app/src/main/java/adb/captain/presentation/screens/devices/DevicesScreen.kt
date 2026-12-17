@@ -10,9 +10,11 @@ package adb.captain.presentation.screens.devices
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.BatteryUnknown
@@ -34,6 +36,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import adb.captain.R
 import adb.captain.domain.model.Device
 import adb.captain.domain.model.DeviceStatus
+import adb.captain.domain.model.StorageInfo
 import adb.captain.domain.repository.BatteryDetails
 import adb.captain.domain.repository.BatteryHealth
 import adb.captain.domain.repository.BatteryPowerSource
@@ -50,6 +53,8 @@ fun DevicesScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val screenshotMessage = stringResource(R.string.screenshot_saved)
     val screenshotFailed = stringResource(R.string.capture_failed)
+    val freedMessage = stringResource(R.string.storage_freed)
+    val trimFailedMessage = stringResource(R.string.storage_trim_failed)
 
     LaunchedEffect(uiState.screenshotPath) {
         uiState.screenshotPath?.let { path ->
@@ -70,6 +75,18 @@ fun DevicesScreen(
                 snackbarHostState.showSnackbar("Report failed: $path")
             }
             viewModel.clearReportPath()
+        }
+    }
+    LaunchedEffect(uiState.trimFreedBytes) {
+        uiState.trimFreedBytes?.let { bytes ->
+            snackbarHostState.showSnackbar(freedMessage.format(formatStorageSize(bytes)))
+            viewModel.clearTrimResult()
+        }
+    }
+    LaunchedEffect(uiState.trimFailed) {
+        if (uiState.trimFailed) {
+            snackbarHostState.showSnackbar(trimFailedMessage)
+            viewModel.clearTrimResult()
         }
     }
 
@@ -191,6 +208,16 @@ fun DevicesScreen(
                         onRefresh = { viewModel.refreshBattery() },
                         onSetLevel = { viewModel.setBatteryLevel(it) },
                         onReset = { viewModel.resetBattery() }
+                    )
+                }
+
+                item {
+                    StorageCard(
+                        storage = uiState.storage,
+                        isTrimming = uiState.isTrimming,
+                        canTrim = (uiState.devices.firstOrNull()?.apiLevel ?: 0) >= 28,
+                        onRefresh = { viewModel.refreshStorage() },
+                        onTrim = { viewModel.trimCaches(it) }
                     )
                 }
 
@@ -673,6 +700,189 @@ fun BatteryCard(
             }
         )
     }
+}
+
+private const val TRIM_100_MB = 100L * 1024 * 1024
+private const val TRIM_500_MB = 500L * 1024 * 1024
+private const val TRIM_1_GB = 1024L * 1024 * 1024
+private const val TRIM_ALL = -1L
+
+private data class TrimOption(val bytes: Long, val labelRes: Int)
+
+private val trimOptions = listOf(
+    TrimOption(TRIM_100_MB, R.string.storage_trim_100),
+    TrimOption(TRIM_500_MB, R.string.storage_trim_500),
+    TrimOption(TRIM_1_GB, R.string.storage_trim_1g),
+    TrimOption(TRIM_ALL, R.string.storage_trim_all)
+)
+
+@Composable
+fun StorageCard(
+    storage: StorageInfo?,
+    isTrimming: Boolean,
+    canTrim: Boolean,
+    onRefresh: () -> Unit,
+    onTrim: (Long) -> Unit
+) {
+    var selected by remember { mutableStateOf(TRIM_500_MB) }
+    var showConfirm by remember { mutableStateOf(false) }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(modifier = Modifier.padding(20.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Storage, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.width(12.dp))
+                Text(stringResource(R.string.storage_title), style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.weight(1f))
+                IconButton(onClick = onRefresh, enabled = !isTrimming) {
+                    Icon(Icons.Default.Refresh, contentDescription = null)
+                }
+            }
+
+            if (storage == null) {
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    stringResource(R.string.storage_unavailable),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.outline
+                )
+                return@Column
+            }
+
+            Spacer(Modifier.height(12.dp))
+            val statsKnown = storage.hasAppStats
+            StorageRow(
+                stringResource(R.string.storage_apps),
+                if (statsKnown) formatStorageSize(storage.appsBytes) else "—"
+            )
+            StorageRow(
+                stringResource(R.string.storage_cache),
+                if (statsKnown) formatStorageSize(storage.cacheBytes) else "—"
+            )
+            StorageRow(
+                stringResource(R.string.storage_free),
+                formatStorageSize(storage.freeBytes)
+            )
+            if (!statsKnown) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    stringResource(R.string.storage_stats_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.outline
+                )
+            }
+
+            Spacer(Modifier.height(16.dp))
+            HorizontalDivider()
+            Spacer(Modifier.height(16.dp))
+
+            if (!canTrim) {
+                Text(
+                    stringResource(R.string.storage_needs_android9),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.outline
+                )
+                return@Column
+            }
+
+            Text(
+                stringResource(R.string.storage_trim_title),
+                style = MaterialTheme.typography.titleSmall
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                trimOptions.forEach { option ->
+                    FilterChip(
+                        selected = selected == option.bytes,
+                        onClick = { selected = option.bytes },
+                        enabled = !isTrimming,
+                        label = { Text(stringResource(option.labelRes)) }
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+            Button(
+                onClick = { showConfirm = true },
+                enabled = !isTrimming
+            ) {
+                if (isTrimming) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = LocalContentColor.current
+                    )
+                } else {
+                    Icon(Icons.Default.DeleteSweep, contentDescription = null, modifier = Modifier.size(18.dp))
+                }
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(if (isTrimming) R.string.storage_trimming else R.string.storage_trim_button))
+            }
+        }
+    }
+
+    if (showConfirm) {
+        val option = trimOptions.firstOrNull { it.bytes == selected } ?: trimOptions.first()
+        val amountText = if (option.bytes == TRIM_ALL) {
+            stringResource(R.string.storage_trim_all_confirm)
+        } else {
+            stringResource(option.labelRes)
+        }
+        AlertDialog(
+            onDismissRequest = { showConfirm = false },
+            title = { Text(stringResource(R.string.storage_trim_confirm_title)) },
+            text = { Text(stringResource(R.string.storage_trim_confirm_message, amountText)) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showConfirm = false
+                        onTrim(option.bytes)
+                    }
+                ) {
+                    Text(stringResource(R.string.storage_trim_confirm_yes))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showConfirm = false }) {
+                    Text(stringResource(R.string.apps_cancel))
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun StorageRow(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            value,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium
+        )
+    }
+}
+
+private fun formatStorageSize(bytes: Long): String = when {
+    bytes < 1024 -> "$bytes B"
+    bytes < 1024L * 1024 -> "%.1f KB".format(bytes / 1024.0)
+    bytes < 1024L * 1024 * 1024 -> "%.1f MB".format(bytes / (1024.0 * 1024.0))
+    else -> "%.2f GB".format(bytes / (1024.0 * 1024.0 * 1024.0))
 }
 
 @Composable

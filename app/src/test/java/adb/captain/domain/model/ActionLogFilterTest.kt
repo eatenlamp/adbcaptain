@@ -20,6 +20,7 @@ class ActionLogFilterTest {
         listOf(
             "getprop ro.serialno",
             "dumpsys battery",
+            "dumpsys diskstats",
             "logcat -d -t 200",
             "pm list packages",
             "settings get global adb_enabled",
@@ -33,6 +34,7 @@ class ActionLogFilterTest {
         listOf(
             "pm uninstall --user 0 com.example.app",
             "pm disable-user com.example.app",
+            "pm trim-caches 52428800000",
             "settings put global adb_enabled 1",
             "am force-stop com.example.app",
             "rm -rf \"/sdcard/Download/test\"",

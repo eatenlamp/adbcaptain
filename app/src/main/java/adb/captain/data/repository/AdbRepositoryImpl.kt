@@ -810,6 +810,19 @@ class AdbRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun getStorageInfo(): StorageInfo? = withContext(Dispatchers.IO) {
+        try {
+            val output = executeCommand("dumpsys diskstats")
+            if (output.startsWith("Error") || output.startsWith("Exception")) return@withContext null
+            StorageInfoParser.parse(output)
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    override suspend fun trimCaches(targetFreeBytes: Long): String =
+        executeCommand("pm trim-caches $targetFreeBytes", timeoutSeconds = 60)
+
     override suspend fun getTopProcesses(limit: Int): List<ProcessInfo> = withContext(Dispatchers.IO) {
         try {
             val output = executeCommand("ps -A -o PID,CPU,RSS,ARGS")

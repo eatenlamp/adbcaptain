@@ -9,6 +9,7 @@
 package adb.captain.domain.usecase
 
 import adb.captain.domain.model.Device
+import adb.captain.domain.model.StorageInfo
 import adb.captain.domain.repository.AdbRepository
 import adb.captain.domain.repository.BatteryDetails
 import adb.captain.domain.repository.CpuInfo
@@ -42,6 +43,8 @@ class DeviceUseCase @Inject constructor(
     suspend fun getBatteryDetails(): BatteryDetails? = repository.getBatteryDetails()
     suspend fun getCpuInfo(): CpuInfo? = repository.getCpuInfo()
     suspend fun getMemoryInfo(): MemoryInfo? = repository.getMemoryInfo()
+    suspend fun getStorageInfo(): StorageInfo? = repository.getStorageInfo()
+    suspend fun trimCaches(targetFreeBytes: Long): String = repository.trimCaches(targetFreeBytes)
     suspend fun getTopProcesses(limit: Int = 20): List<ProcessInfo> = repository.getTopProcesses(limit)
 
     suspend fun getProcesses() = repository.getProcesses()

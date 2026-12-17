@@ -11,6 +11,7 @@ package adb.captain.presentation.screens.devices
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import adb.captain.domain.model.Device
+import adb.captain.domain.model.StorageInfo
 import adb.captain.domain.repository.BatteryDetails
 import adb.captain.domain.repository.CpuInfo
 import adb.captain.domain.repository.MemoryInfo
@@ -42,6 +43,7 @@ class DevicesViewModel @Inject constructor(
         refreshDevices()
         loadGlobalSettings()
         refreshBattery()
+        refreshStorage()
     }
 
     fun refreshDevices() {
@@ -202,6 +204,43 @@ class DevicesViewModel @Inject constructor(
         }
     }
 
+    fun refreshStorage() {
+        viewModelScope.launch {
+            val storage = useCase.getStorageInfo()
+            _uiState.update { it.copy(storage = storage) }
+        }
+    }
+
+    /**
+     * Clears app caches until [freeBytes] more space is free. Pass a value <= 0
+     * to clear every cache the system is willing to drop.
+     */
+    fun trimCaches(freeBytes: Long) {
+        if (_uiState.value.isTrimming) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isTrimming = true, trimFreedBytes = null, trimFailed = false) }
+            val fresh = useCase.getStorageInfo() ?: _uiState.value.storage
+            val beforeFree = fresh?.freeBytes ?: 0L
+            val target = if (freeBytes <= 0L) TRIM_ALL_TARGET else beforeFree + freeBytes
+            val result = useCase.trimCaches(target)
+            val failed = result.startsWith("Error") || result.startsWith("Exception")
+            val after = useCase.getStorageInfo()
+            val freed = ((after?.freeBytes ?: beforeFree) - beforeFree).coerceAtLeast(0L)
+            _uiState.update {
+                it.copy(
+                    isTrimming = false,
+                    storage = after ?: fresh ?: it.storage,
+                    trimFreedBytes = if (failed) null else freed,
+                    trimFailed = failed
+                )
+            }
+        }
+    }
+
+    fun clearTrimResult() {
+        _uiState.update { it.copy(trimFreedBytes = null, trimFailed = false) }
+    }
+
     fun startMonitoring() {
         if (monitorJob?.isActive == true) return
         monitorJob = viewModelScope.launch {
@@ -275,6 +314,11 @@ class DevicesViewModel @Inject constructor(
     fun clearReportPath() {
         _uiState.update { it.copy(reportPath = null) }
     }
+
+    private companion object {
+        /** Effectively unreachable free space: `pm trim-caches` drops every cache. */
+        const val TRIM_ALL_TARGET = 99_999_999_999_999L
+    }
 }
 
 data class DevicesUiState(
@@ -296,6 +340,10 @@ data class DevicesUiState(
     val displayDensity: Int = 0,
     val displaySize: String? = null,
     val battery: BatteryDetails? = null,
+    val storage: StorageInfo? = null,
+    val isTrimming: Boolean = false,
+    val trimFreedBytes: Long? = null,
+    val trimFailed: Boolean = false,
     val cpu: CpuInfo? = null,
     val memory: MemoryInfo? = null,
     val topProcesses: List<ProcessInfo> = emptyList()

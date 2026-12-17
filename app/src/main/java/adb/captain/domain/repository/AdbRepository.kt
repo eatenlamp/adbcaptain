@@ -16,6 +16,7 @@ import adb.captain.domain.model.FileEntry
 import adb.captain.domain.model.LogEntry
 import adb.captain.domain.model.RecordOptions
 import adb.captain.domain.model.SavedMedia
+import adb.captain.domain.model.StorageInfo
 import kotlinx.coroutines.flow.Flow
 import java.io.File
 
@@ -109,6 +110,12 @@ interface AdbRepository {
     suspend fun getCpuInfo(): CpuInfo?
     suspend fun getMemoryInfo(): MemoryInfo?
     suspend fun getTopProcesses(limit: Int): List<ProcessInfo>
+
+    /** Free space, app sizes and app cache size via `dumpsys diskstats`. */
+    suspend fun getStorageInfo(): StorageInfo?
+
+    /** Runs `pm trim-caches` until the device has [targetFreeBytes] free. */
+    suspend fun trimCaches(targetFreeBytes: Long): String
 
     /** Full process table with user, parent pid and command line. */
     suspend fun getProcesses(): List<ProcessInfo>
