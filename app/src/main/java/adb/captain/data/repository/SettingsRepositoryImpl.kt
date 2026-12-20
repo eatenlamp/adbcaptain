@@ -55,4 +55,8 @@ class SettingsRepositoryImpl @Inject constructor(
     override fun getHideOverlayInCapture(): Flow<Boolean> = settingsManager.hideOverlayInCapture
     override suspend fun setHideOverlayInCapture(enabled: Boolean) =
         settingsManager.setHideOverlayInCapture(enabled)
+
+    override fun isNewYearThemeEnabled(): Flow<Boolean> = settingsManager.newYearTheme
+    override suspend fun setNewYearTheme(enabled: Boolean) =
+        settingsManager.setNewYearTheme(enabled)
 }

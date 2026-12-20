@@ -34,4 +34,7 @@ class SettingsUseCase @Inject constructor(
     fun hasSeenTutorial(): Flow<Boolean> = repository.hasSeenTutorial()
     suspend fun hasSeenTutorialNow(): Boolean = repository.hasSeenTutorial().first()
     suspend fun setTutorialSeen(seen: Boolean) = repository.setTutorialSeen(seen)
+
+    fun isNewYearThemeEnabled(): Flow<Boolean> = repository.isNewYearThemeEnabled()
+    suspend fun setNewYearTheme(enabled: Boolean) = repository.setNewYearTheme(enabled)
 }

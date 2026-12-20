@@ -9,6 +9,7 @@
 package adb.captain.data.local
 
 import adb.captain.R
+import adb.captain.domain.model.NewYearSeason
 import android.content.Context
 import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
@@ -32,6 +33,7 @@ class SettingsManager(private val context: Context) {
         val RECORD_QUALITY = stringPreferencesKey("record_quality")
         val RECORD_MAX_FPS = booleanPreferencesKey("record_max_fps")
         val HIDE_OVERLAY_IN_CAPTURE = booleanPreferencesKey("hide_overlay_in_capture")
+        val NEW_YEAR_THEME = booleanPreferencesKey("new_year_theme")
     }
 
     val tutorialSeen: Flow<Boolean> = context.dataStore.data.map { it[TUTORIAL_SEEN] ?: false }
@@ -93,5 +95,13 @@ class SettingsManager(private val context: Context) {
     val hideOverlayInCapture: Flow<Boolean> = context.dataStore.data.map { it[HIDE_OVERLAY_IN_CAPTURE] ?: true }
     suspend fun setHideOverlayInCapture(value: Boolean) {
         context.dataStore.edit { it[HIDE_OVERLAY_IN_CAPTURE] = value }
+    }
+
+    // Unset means follow the season (Dec 1 - Jan 14); an explicit choice sticks.
+    val newYearTheme: Flow<Boolean> = context.dataStore.data.map {
+        it[NEW_YEAR_THEME] ?: NewYearSeason.isActive()
+    }
+    suspend fun setNewYearTheme(enabled: Boolean) {
+        context.dataStore.edit { it[NEW_YEAR_THEME] = enabled }
     }
 }

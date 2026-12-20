@@ -45,6 +45,7 @@ fun SettingsScreen(
     val isAutoComplete by viewModel.isAutoCompleteEnabled.collectAsState()
     val currentLanguage by viewModel.language.collectAsState()
     val currentAppTheme by viewModel.appTheme.collectAsState()
+    val isNewYearTheme by viewModel.isNewYearThemeEnabled.collectAsState()
     
     val uriHandler = LocalUriHandler.current
     val versionLabel = "${Authorship.PROJECT} v${BuildConfig.VERSION_NAME}"
@@ -102,6 +103,18 @@ fun SettingsScreen(
                 )
             }
         }
+
+        HorizontalDivider()
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.settings_new_year), modifier = Modifier.weight(1f))
+            Switch(checked = isNewYearTheme, onCheckedChange = { viewModel.setNewYearTheme(it) })
+        }
+        Text(
+            stringResource(R.string.settings_new_year_desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
 
         HorizontalDivider()
 

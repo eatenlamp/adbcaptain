@@ -46,4 +46,7 @@ interface SettingsRepository {
 
     fun getHideOverlayInCapture(): Flow<Boolean>
     suspend fun setHideOverlayInCapture(enabled: Boolean)
+
+    fun isNewYearThemeEnabled(): Flow<Boolean>
+    suspend fun setNewYearTheme(enabled: Boolean)
 }

@@ -9,6 +9,7 @@
 package adb.captain.presentation.screens.settings
 
 import adb.captain.R
+import adb.captain.domain.model.NewYearSeason
 import adb.captain.domain.usecase.SettingsUseCase
 import android.content.Context
 import androidx.lifecycle.ViewModel
@@ -42,6 +43,13 @@ class SettingsViewModel @Inject constructor(
             SharingStarted.WhileSubscribed(5000),
             context.getString(R.string.default_language)
         )
+
+    val isNewYearThemeEnabled: StateFlow<Boolean> = useCase.isNewYearThemeEnabled()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), NewYearSeason.isActive())
+
+    fun setNewYearTheme(enabled: Boolean) {
+        viewModelScope.launch { useCase.setNewYearTheme(enabled) }
+    }
 
     fun setDarkTheme(enabled: Boolean) {
         viewModelScope.launch { useCase.setDarkTheme(enabled) }

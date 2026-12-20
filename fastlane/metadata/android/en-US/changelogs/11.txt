@@ -16,3 +16,7 @@ Setup:
 Storage:
 - Shows how much space apps and their cache take and lets you pick how much to free
 - One tap clears app caches only; app data and settings stay
+
+New Year:
+- Santa hat header, falling snow and holiday emoji from December 1 to January 14
+- The mood can be switched off any time in Settings
