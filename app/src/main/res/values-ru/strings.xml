@@ -610,7 +610,7 @@
     <string name="storage_apps">Занято приложениями</string>
     <string name="storage_cache">Кеш приложений</string>
     <string name="storage_free">Свободно</string>
-    <string name="storage_stats_hint">Android обновляет размеры приложений, пока телефон заряжается.</string>
+    <string name="storage_stats_hint">Размеры приложений и кеша Android обновляет раз в сутки при зарядке; свободное место - сразу.</string>
     <string name="storage_unavailable">Данные о памяти недоступны.</string>
     <string name="storage_trim_title">Сколько освободить</string>
     <string name="storage_trim_100">100 МБ</string>
@@ -621,7 +621,7 @@
     <string name="storage_trim_button">Очистить кеши</string>
     <string name="storage_trimming">Очищаю кеши…</string>
     <string name="storage_trim_confirm_title">Очистить кеши приложений?</string>
-    <string name="storage_trim_confirm_message">Будет удалено: %1$s. Данные и настройки останутся, кеш создастся заново при следующем запуске.</string>
+    <string name="storage_trim_confirm_message">Освободить: %1$s. Данные и настройки останутся, кеш создастся заново при следующем запуске.</string>
     <string name="storage_trim_confirm_yes">Очистить</string>
     <string name="storage_freed">Освобождено %1$s</string>
     <string name="storage_trim_failed">Не удалось очистить кеши. Проверьте, что Shizuku запущен.</string>

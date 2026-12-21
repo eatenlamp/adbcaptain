@@ -8,13 +8,19 @@
 
 package adb.captain.presentation.components
 
+import android.content.Context
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import androidx.compose.foundation.Canvas
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -41,24 +47,36 @@ import kotlin.random.Random
 fun SnowfallOverlay(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val animationsEnabled = remember(context) {
-        Settings.Global.getFloat(
-            context.contentResolver,
-            Settings.Global.ANIMATOR_DURATION_SCALE,
-            1f
-        ) != 0f
+    var animationsEnabled by remember(context) {
+        mutableStateOf(readAnimationsEnabled(context))
     }
     val darkBackground = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val flakes = remember { buildFlakes() }
     var elapsedMs by remember { mutableLongStateOf(0L) }
 
+    DisposableEffect(context) {
+        val resolver = context.contentResolver
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                animationsEnabled = readAnimationsEnabled(context)
+            }
+        }
+        resolver.registerContentObserver(
+            Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE),
+            false,
+            observer
+        )
+        onDispose { resolver.unregisterContentObserver(observer) }
+    }
+
     LaunchedEffect(lifecycleOwner, animationsEnabled) {
         if (!animationsEnabled) return@LaunchedEffect
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            val base = elapsedMs
             val start = withFrameNanos { it }
             while (true) {
                 withFrameNanos { now ->
-                    elapsedMs = (now - start) / 1_000_000L
+                    elapsedMs = base + (now - start) / 1_000_000L
                 }
             }
         }
@@ -106,6 +124,13 @@ fun SnowfallOverlay(modifier: Modifier = Modifier) {
         }
     }
 }
+
+private fun readAnimationsEnabled(context: Context): Boolean =
+    Settings.Global.getFloat(
+        context.contentResolver,
+        Settings.Global.ANIMATOR_DURATION_SCALE,
+        1f
+    ) != 0f
 
 private data class Snowflake(
     val x: Float,

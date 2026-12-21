@@ -616,7 +616,7 @@
     <string name="storage_apps">Used by apps</string>
     <string name="storage_cache">App cache</string>
     <string name="storage_free">Free space</string>
-    <string name="storage_stats_hint">Android updates app sizes while the phone charges.</string>
+    <string name="storage_stats_hint">Android refreshes app and cache sizes once a day while charging; free space is live.</string>
     <string name="storage_unavailable">Storage data is unavailable.</string>
     <string name="storage_trim_title">How much to free</string>
     <string name="storage_trim_100">100 MB</string>
@@ -627,7 +627,7 @@
     <string name="storage_trim_button">Clean app caches</string>
     <string name="storage_trimming">Cleaning caches…</string>
     <string name="storage_trim_confirm_title">Clean app caches?</string>
-    <string name="storage_trim_confirm_message">App caches to remove: %1$s. App data and settings stay, caches are rebuilt on the next launch.</string>
+    <string name="storage_trim_confirm_message">Free up: %1$s. App data and settings stay, caches are rebuilt on the next launch.</string>
     <string name="storage_trim_confirm_yes">Clean</string>
     <string name="storage_freed">Freed %1$s</string>
     <string name="storage_trim_failed">Could not clean caches. Check that Shizuku is running.</string>

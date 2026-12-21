@@ -10,11 +10,10 @@ package adb.captain.presentation.screens.devices
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.BatteryUnknown
@@ -716,6 +715,7 @@ private val trimOptions = listOf(
     TrimOption(TRIM_ALL, R.string.storage_trim_all)
 )
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun StorageCard(
     storage: StorageInfo?,
@@ -767,14 +767,12 @@ fun StorageCard(
                 stringResource(R.string.storage_free),
                 formatStorageSize(storage.freeBytes)
             )
-            if (!statsKnown) {
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    stringResource(R.string.storage_stats_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.outline
-                )
-            }
+            Spacer(Modifier.height(4.dp))
+            Text(
+                stringResource(R.string.storage_stats_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.outline
+            )
 
             Spacer(Modifier.height(16.dp))
             HorizontalDivider()
@@ -794,9 +792,10 @@ fun StorageCard(
                 style = MaterialTheme.typography.titleSmall
             )
             Spacer(Modifier.height(8.dp))
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 trimOptions.forEach { option ->
                     FilterChip(
